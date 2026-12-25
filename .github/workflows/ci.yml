@@ -1,0 +1,70 @@
+# テストと、fixture が最新かどうかを確かめるワークフローです。
+#
+# - test：対応している Python の下限（3.11）と、いちばん新しい版（3.14）で、lint とテストを動かします。
+#   ボードをつないで使うのは Mac なので、macOS でも動かします
+# - fixtures：テスト用の ELF（clang）と CMSIS-Pack を作り直し、コミット済みのものと一致するかを確かめます。
+#   原稿だけを直して、作り直すのを忘れたときに気づけるようにするためです（GCC の ELF は、手元で作り直します）
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じブランチで新しく push されたら、古い実行は取り消します（時間の節約のため）。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: "3.11"}
+          - {os: ubuntu-24.04, python: "3.14"}
+          - {os: macos-15, python: "3.13"}
+    env:
+      # uv sync と uv run の両方に、使う Python の版を伝えます。
+      # （.python-version の 3.13 より、こちらが優先されます）
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        # --locked：uv.lock と pyproject.toml がずれていたら失敗にします（固定した版で動かすため）
+        run: uv sync --locked --group dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check
+
+      - name: Test (pytest)
+        run: uv run pytest
+
+  fixtures:
+    name: fixtures are up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Rebuild fixtures with the locked clang
+        run: uv run --locked --group fixtures python scripts/make_fixtures.py
+
+      - name: Fixtures must not change
+        run: git diff --exit-code tests/fixtures

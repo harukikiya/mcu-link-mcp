@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  シミュレートしたチップ（tests/sim/）の CMSIS-Pack の説明です。scripts/make_fixtures.py が、.FLM と .svd と一緒に zip にします。
+
+  本物の MCXN947 の pack と同じ流れを通るように、次の 2 つを似せてあります。
+  - デバイスの名前（SIM947VDF）が、プローブの名乗る名前（sim947vdft）と、最後の 1 文字だけ違う
+  - リセットの手順（ResetSystem）が、リセットのあとでウォッチポイントの設定を消し、頼まれていなくてもコアを止める
+-->
+<package schemaVersion="1.7.7">
+  <vendor>Sim</vendor>
+  <name>SIM947_DFP</name>
+  <description>Simulated Cortex-M33 device for tests</description>
+  <url>https://example.invalid/</url>
+  <releases>
+    <release version="1.0.0" date="2026-12-25">Initial version</release>
+  </releases>
+  <devices>
+    <family Dfamily="SIM9XX" Dvendor="Sim:0">
+      <processor Pname="cm33_core0" Dcore="Cortex-M33" DcoreVersion="r0p4" Dfpu="SP_FPU" Dmpu="MPU" Dendian="Little-endian" Dclock="150000000"/>
+      <processor Pname="cm33_core1" Dcore="Cortex-M33" DcoreVersion="r0p4" Dfpu="NO_FPU" Dmpu="NO_MPU" Dendian="Little-endian" Dclock="150000000"/>
+      <debug __dp="0" __ap="0" svd="svd/SIM947.svd" Pname="cm33_core0"/>
+      <debug __dp="0" __ap="1" svd="svd/SIM947.svd" Pname="cm33_core1"/>
+      <sequences>
+        <sequence name="ResetSystem" Pname="cm33_core0">
+          <block>
+            __var SCS_Addr = 0xE000E000;
+            __errorcontrol = 1;
+            Write32(SCS_Addr + 0xD0C, 0x05FA0004);
+            __errorcontrol = 0;
+          </block>
+          <block>
+            Sequence("WaitForStopAfterReset");
+          </block>
+        </sequence>
+        <sequence name="WaitForStopAfterReset" Pname="cm33_core0">
+          <block>
+            __var DHCSR_Addr = 0xE000EDF0;
+            Write32(0xE0001028, 0x00000000);
+            Write32(0xE0001038, 0x00000000);
+            Write32(0xE0001048, 0x00000000);
+            Write32(0xE0001058, 0x00000000);
+          </block>
+          <control while="(Read32(DHCSR_Addr) &amp; 0x02000000)" timeout="500000"/>
+          <control if="(Read32(DHCSR_Addr) &amp; 0x00020000) == 0">
+            <block>
+              Write32(DHCSR_Addr, 0xA05F0003);
+            </block>
+          </control>
+        </sequence>
+      </sequences>
+      <device Dname="SIM947VDF">
+        <memory name="PROGRAM_FLASH0" start="0x00000000" size="0x00040000" access="rx" default="1" startup="1"/>
+        <memory name="SRAM" start="0x20000000" size="0x00010000" access="rwx" default="1"/>
+        <algorithm name="flash/SIM947.FLM" start="0x00000000" size="0x00040000" RAMstart="0x20000000" RAMsize="0x00004000" default="1"/>
+      </device>
+    </family>
+  </devices>
+</package>

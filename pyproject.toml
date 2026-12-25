@@ -1,0 +1,61 @@
+[project]
+name = "mcu-link-mcp"
+version = "0.1.0"
+description = "MCU-Link などのデバッグプローブ（CMSIS-DAP）を、AI エージェントから扱うための MCP サーバー（非公式）"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "harukikiya" }]
+requires-python = ">=3.11"
+dependencies = [
+    # MCP の Python SDK です。2.x の MCPServer を使っています。
+    "mcp>=2.3,<3",
+    # プローブを通してチップを操作するライブラリです。中の仕組み（ブレークポイントの管理など）にも頼っているので、
+    # 0.x の次の版に上げるときは、テストが通ることを確かめてから範囲を広げます。
+    "pyocd>=0.46.1,<0.47",
+    # 次の 3 つは pyocd と一緒に入りますが、直に使うので書いておきます。
+    # - pyelftools：ELF と DWARF（デバッグ情報）を読む
+    # - capstone：命令をアセンブリの書き方にする
+    # - pyserial：シリアルポート（VCOM）のログを読む
+    "pyelftools>=0.32",
+    "capstone>=5.0",
+    "pyserial>=3.5",
+]
+
+[project.scripts]
+# `mcu-link-mcp` というコマンドで起動できるようにします。
+mcu-link-mcp = "mcu_link_mcp.server:main"
+
+[dependency-groups]
+# 開発とテストに使うものです（使う人の環境には入りません）。
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.14",
+    # テストで、シミュレートしたチップの命令を動かす CPU エミュレータです。
+    "unicorn>=2.1.4",
+]
+# テスト用のファームウェアを作り直すときだけ使う C のコンパイラ（clang）です。
+# 版が変わると ELF の中身も変わるので、範囲を狭くしてあります（実際の版は uv.lock で固定します）。
+fixtures = [
+    "ziglang>=0.17.1,<0.18",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcu_link_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/F：基本的な書き間違い、I：import の並び、B：よくある落とし穴、UP：古い書き方
+select = ["E", "F", "I", "B", "UP"]
+# 日本語のコメントや文字列には全角の記号が入るので、紛らわしい文字の警告は使いません。
+ignore = ["RUF001", "RUF002", "RUF003"]
