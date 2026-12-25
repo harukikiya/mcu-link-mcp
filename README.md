@@ -16,7 +16,7 @@ NXP の FRDM-MCXN947 に載っている MCU-Link で使うために作りまし�
 
 | こう頼むと | AI が使うツール |
 | --- | --- |
-| 「動いたまま `s_stats` の値を見て」 | `read_variable` |
+| 「動いたまま `s_status` の値を見て」 | `read_variable` |
 | 「`HardFault_Handler` で止まってる。原因は？」 | `halt` → `diagnose_fault` |
 | 「この変数を書き換えているのは誰？」 | `set_watchpoint` → `wait_for_halt` → `backtrace` |
 | 「CAN のエラーカウンタを見て」 | `read_peripheral` |

@@ -281,7 +281,7 @@ def _register_stop_points(server: MCPServer, debugger: Debugger,
     @server.tool(annotations=CONTROL)
     def set_breakpoint(
         location: Annotated[
-            str, Field(description="関数の名前（main）、ファイルと行（exec.c:120）、番地（0x404）のどれか"),
+            str, Field(description="関数の名前（main）、ファイルと行（app.c:120）、番地（0x404）のどれか"),
         ],
     ) -> dict[str, Any]:
         """そこを実行しようとしたら止まるようにします。動いているときに置いても、すぐに効きます。
@@ -295,7 +295,7 @@ def _register_stop_points(server: MCPServer, debugger: Debugger,
 
     @server.tool(annotations=CONTROL)
     def set_watchpoint(
-        location: Annotated[str, Field(description="変数（s_stats.runs、s_buffer[0]）か番地（0x20000000）")],
+        location: Annotated[str, Field(description="変数（s_status.count、s_ring[0]）か番地（0x20000000）")],
         access: Annotated[
             Literal["write", "read", "read_write"], Field(description="止まるきっかけ（書いた、読んだ、どちらでも）"),
         ] = "write",
@@ -327,8 +327,8 @@ def _register_inspection(server: MCPServer, debugger: Debugger,
     def read_variable(
         names: Annotated[
             list[str],
-            Field(description='変数の一覧（例：["s_stats", "s_buffer[0]", "s_current->mode"]）。'
-                              "同じ名前の static 変数があるときは exec.c::s_stats のように書きます",
+            Field(description='変数の一覧（例：["s_status", "s_ring[0]", "s_current->mode"]）。'
+                              "同じ名前の static 変数があるときは app.c::s_status のように書きます",
                   min_length=1, max_length=20),
         ],
     ) -> dict[str, Any]:
@@ -351,7 +351,7 @@ def _register_inspection(server: MCPServer, debugger: Debugger,
 
     @server.tool(annotations=READ_ONLY)
     def read_memory(
-        location: Annotated[str, Field(description="番地（0x20000000）か、名前（s_buffer、s_buffer+16、main）")],
+        location: Annotated[str, Field(description="番地（0x20000000）か、名前（s_ring、s_ring+16、main）")],
         count: Annotated[int, Field(description="読む個数（width バイトで 1 個）", ge=1, le=MAX_READ_BYTES)] = 64,
         width: Annotated[Literal[1, 2, 4], Field(description="1 個の大きさ（バイト）。周辺レジスタは 4 にします")] = 1,
     ) -> dict[str, Any]:
@@ -483,7 +483,7 @@ def _register_writing(server: MCPServer, debugger: Debugger, serial_log: SerialL
                       start_log: Callable[[], None]) -> None:
     @server.tool(annotations=DESTRUCTIVE)
     def write_memory(
-        location: Annotated[str, Field(description="番地（0x20000000）か、変数（s_request、s_stats.runs）")],
+        location: Annotated[str, Field(description="番地（0x20000000）か、変数（s_request、s_status.count）")],
         values: Annotated[list[int], Field(description="書く値（width バイトずつ）", min_length=1, max_length=256)],
         width: Annotated[Literal[1, 2, 4], Field(description="1 個の大きさ（バイト）。変数の型に合わせます")] = 4,
     ) -> dict[str, Any]:

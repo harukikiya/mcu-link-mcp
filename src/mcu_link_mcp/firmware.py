@@ -7,7 +7,7 @@ ELF とは
 - **シンボルテーブル**：関数や変数の名前と番地の一覧です
 - **DWARF**：デバッグ情報の決まった形式です。番地と行番号の対応、変数の型、関数の呼び出し元のたどり方があります
 
-チップの中には機械語しかないので、「``s_stats`` の値は？」「止まった場所は何行目？」に答えるには、
+チップの中には機械語しかないので、「``s_status`` の値は？」「止まった場所は何行目？」に答えるには、
 チップから読んだものと、この ELF を突き合わせます。
 
 リンカが捨てた関数の情報に注意
@@ -48,7 +48,7 @@ _QUALIFIERS: frozenset[str] = frozenset(
     {"DW_TAG_const_type", "DW_TAG_volatile_type", "DW_TAG_restrict_type", "DW_TAG_atomic_type"}
 )
 
-#: 変数の式（``exec.c::s_stats.runs`` や ``s_ring[3]`` など）の形です。
+#: 変数の式（``app.c::s_status.count`` や ``s_ring[3]`` など）の形です。
 _EXPRESSION = re.compile(
     r"(?:(?P<scope>[^:\s]+)::)?(?P<name>[A-Za-z_]\w*)(?P<path>(?:\.\w+|->\w+|\[\d+\])*)"
 )
@@ -324,7 +324,7 @@ class Firmware:
             location: 次のどれかです。
 
                 - 関数の名前（``main``）：引数やローカル変数が読めるように、関数の準備が終わった場所にします
-                - ファイルと行（``exec.c:120``）：その行にコードがなければ、次にコードがある行にします
+                - ファイルと行（``app.c:120``）：その行にコードがなければ、次にコードがある行にします
                 - 番地（``0x404``）
 
         Returns:
@@ -426,8 +426,8 @@ class Firmware:
         """変数の式を、番地と型に変えます。
 
         Args:
-            expression: 変数の名前と、その中の場所です（``s_stats.runs``、``s_ring[3]``、``s_current->mode`` など）。
-                同じ名前の static 変数があるときは、``exec.c::s_stats`` のように、ファイルか関数の名前を付けます。
+            expression: 変数の名前と、その中の場所です（``s_status.count``、``s_ring[3]``、``s_current->mode`` など）。
+                同じ名前の static 変数があるときは、``app.c::s_status`` のように、ファイルか関数の名前を付けます。
             read: ``->`` をたどるときに、ポインタの値を読むための関数です。
 
         Raises:
@@ -436,8 +436,8 @@ class Firmware:
         match: re.Match[str] | None = _EXPRESSION.fullmatch(expression.strip())
         if match is None:
             raise McuLinkError(
-                f"変数の書き方が分かりません：{expression}。s_stats、s_stats.runs、s_ring[3]、s_current->mode、"
-                "exec.c::s_stats のように書いてください。"
+                f"変数の書き方が分かりません：{expression}。s_status、s_status.count、s_ring[3]、s_current->mode、"
+                "app.c::s_status のように書いてください。"
             )
         variable: Variable = self._find_variable(match["name"], match["scope"])
         return self.follow(variable.address, self.type_of(variable.die), match["path"], match["name"], read)
@@ -638,7 +638,7 @@ def _preference(function: Function) -> tuple[bool, bool, str]:
 
 
 def _ends_with(path: str, wanted: str) -> bool:
-    """パスの後ろの部分が当てはまるかを返します（``exec.c`` は ``app/exec.c`` に当てはまります）。"""
+    """パスの後ろの部分が当てはまるかを返します（``app.c`` は ``src/app.c`` に当てはまります）。"""
     parts: tuple[str, ...] = PurePosixPath(wanted.replace("\\", "/")).parts
     return bool(parts) and PurePosixPath(path).parts[-len(parts):] == parts
 

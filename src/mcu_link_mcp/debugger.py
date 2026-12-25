@@ -117,7 +117,7 @@ class StopPoint:
 
     number: int
     kind: Literal["breakpoint", "watchpoint"]
-    #: 頼まれたときの書き方です（関数の名前、``exec.c:120``、変数の名前など）。
+    #: 頼まれたときの書き方です（関数の名前、``app.c:120``、変数の名前など）。
     location: str
     addresses: list[int]
     #: ウォッチポイントで見張る大きさ（バイト）と、読み書きの種類です。
@@ -917,7 +917,7 @@ class Debugger:
         if ctype.size > MAX_READ_BYTES:
             raise McuLinkError(
                 f"{expression} は大きすぎます（{ctype.size} バイト。一度に読めるのは {MAX_READ_BYTES} バイトまで）。"
-                "要素（s_buffer[0] など）を指定するか、read_memory で一部を読んでください。"
+                "要素（s_ring[0] など）を指定するか、read_memory で一部を読んでください。"
             )
         self._refuse_side_effects(address, ctype.size)  # ポインタをたどると、周辺レジスタに着くこともあります
         value: Any = decode(ctype, self._read(address, ctype.size), self._describe_pointer)
