@@ -111,9 +111,10 @@ def build_pack() -> None:
                 ("flash/SIM947.FLM", flm),
                 ("svd/SIM947.svd", here / "SIM947.svd"),
             ):
-                # 時刻を固定します。作り直すたびに zip の中身が変わらないようにするためです。
+                # どこで作っても同じファイルになるように、時刻を固定し、圧縮もしません
+                # （圧縮の結果は、Python が使う zlib の版によって変わります）。
                 info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-                info.compress_type = zipfile.ZIP_DEFLATED
+                info.compress_type = zipfile.ZIP_STORED
                 info.external_attr = 0o644 << 16
                 pack.writestr(info, source.read_bytes())
 
